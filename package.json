@@ -1,0 +1,19 @@
+{
+  "name": "thin-film-studio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "An interactive, dependency-free thin-film optics bench: build a multilayer stack in the browser and watch reflected colour, R/T/A spectra and thickness sweeps respond in real time.",
+  "license": "MIT",
+  "keywords": ["thin-film", "optics", "transfer-matrix", "spectroscopy", "photonic-crystal", "color", "science", "interactive"],
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "test": "node --test tests/",
+    "build:materials": "python scripts/build_materials.py",
+    "build:cmf": "python scripts/build_cmf.py",
+    "build:reference": "python scripts/make_reference.py"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

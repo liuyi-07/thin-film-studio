@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Thin-Film Studio — interactive thin-film optics bench</title>
+  <meta name="description" content="An open-source thin-film optics bench that runs in your browser: stack nanometre layers, tilt the beam, and see the reflected colour, R/T/A spectra and thickness–colour ribbon in real time." data-i18n-content="meta.description">
+  <meta name="theme-color" content="#F2F1EA">
+  <meta property="og:title" content="Thin-Film Studio">
+  <meta property="og:description" content="Stack nanometre layers. Tilt the beam. Watch light answer in colour.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2310130F'/%3E%3Cpath d='M7 11h18M7 16h18M7 21h18' stroke='%23F2F1EA' stroke-width='2.6' stroke-linecap='round'/%3E%3Cpath d='M7 16h18' stroke='%23D9F24B'/%3E%3C/svg%3E">
+  <link rel="preload" href="assets/fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="src/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#bench" data-i18n="skip">Skip to the bench</a>
+  <div class="spectrum-strip" aria-hidden="true"></div>
+
+  <header class="topbar" id="top">
+    <a class="brand" href="#top" data-i18n-aria="brand.aria" aria-label="Thin-Film Studio — home">
+      <svg class="brand__mark" viewBox="0 0 36 36" width="34" height="34" aria-hidden="true">
+        <rect width="36" height="36" rx="9" fill="#10130F"/>
+        <path d="M9 12h18M9 18h18M9 24h18" stroke="#F2F1EA" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M9 18h18" stroke="#D9F24B" stroke-width="2.4" stroke-linecap="round"/>
+      </svg>
+      <span class="brand__name">Thin-Film Studio</span>
+    </a>
+    <span class="brand__tag" data-i18n="brand.tag">Optical stack bench</span>
+    <nav class="topnav" aria-label="Primary">
+      <a href="#bench" data-i18n="nav.bench">Bench</a>
+      <a href="#specimens" data-i18n="nav.specimens">Specimens</a>
+      <a href="#method" data-i18n="nav.method">Method</a>
+      <a class="topnav__src" href="https://github.com/liuyi-07/thin-film-studio" target="_blank" rel="noopener" aria-label="GitHub repository">
+        <span class="topnav__src-long" data-i18n="nav.github">View source on GitHub</span>
+        <span class="topnav__src-short" aria-hidden="true">GitHub</span>
+        <svg viewBox="0 0 14 14" width="12" height="12" aria-hidden="true"><path d="M3 11L11 3M5 3h6v6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <div class="lang" role="group" data-i18n-aria="nav.lang" aria-label="Language">
+        <button type="button" data-lang="en" aria-pressed="true">EN</button>
+        <button type="button" data-lang="zh" aria-pressed="false">中文</button>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero__copy">
+        <p class="eyebrow"><span class="eyebrow__dot" aria-hidden="true"></span><span data-i18n="hero.eyebrow">Open-source · runs in your browser</span></p>
+        <h1 class="hero__title" data-i18n="hero.lede">Stack nanometre layers. Tilt the beam. Watch light answer in colour.</h1>
+        <p class="hero__sub" data-i18n="hero.sub">A real thin-film optics bench, computed live by a coherent transfer-matrix solver. No build step, no tracking, no network at runtime.</p>
+      </div>
+      <dl class="hero__stats">
+        <div class="stat"><dt>16</dt><dd data-i18n="hero.stat1.label">optical materials</dd></div>
+        <div class="stat"><dt>81</dt><dd data-i18n="hero.stat2.label">380–780 nm range</dd></div>
+        <div class="stat"><dt>u·s·p</dt><dd data-i18n="hero.stat3.label">u = unpolarised</dd></div>
+      </dl>
+    </section>
+
+    <section class="workbench" id="bench" aria-label="Thin-film optics bench">
+      <!-- ============================== control panel -->
+      <div class="panel panel--control">
+        <div class="panel__section">
+          <p class="kicker" data-i18n="bench.build.kicker">01 / Build</p>
+          <h2 class="panel__title" data-i18n="bench.build.title">Build the stack</h2>
+
+          <div class="incident">
+            <span class="field-label" data-i18n="bench.incident">Incident medium</span>
+            <span class="incident__value" data-i18n="bench.incident.value">Air · n = 1.000</span>
+          </div>
+
+          <div class="layers" id="layers"></div>
+          <p class="empty" id="layersEmpty" data-i18n="bench.empty">No layers yet — you are looking at the bare substrate.</p>
+
+          <div class="build-actions">
+            <button type="button" class="btn btn--primary" id="addLayer">
+              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+              <span data-i18n="bench.add">Add layer</span>
+            </button>
+            <span class="hint" data-i18n="bench.add.max">12 max</span>
+          </div>
+
+          <div class="substrate-row">
+            <label class="field-label" for="substrate" data-i18n="bench.substrate">Substrate</label>
+            <div class="substrate-row__control">
+              <select id="substrate" class="select" data-i18n-aria="bench.substrate.aria" aria-label="Substrate material"></select>
+              <span class="hint" data-i18n="bench.substrate.hint">semi-infinite exit medium</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel__section panel__section--aim">
+          <p class="kicker" data-i18n="bench.aim.kicker">02 / Aim</p>
+          <h2 class="panel__title" data-i18n="bench.aim.title">Aim the beam</h2>
+
+          <div class="angle">
+            <div class="angle__head">
+              <label class="field-label" for="angle" data-i18n="bench.angle">Angle of incidence</label>
+              <output class="angle__out" id="angleOut" for="angle">20°</output>
+            </div>
+            <input type="range" id="angle" class="range" min="0" max="85" step="1" value="20" data-i18n-aria="bench.angle.aria" aria-label="Angle of incidence in degrees">
+            <div class="angle__ends">
+              <span data-i18n="bench.angle.normal">0° · normal</span>
+              <span data-i18n="bench.angle.grazing">85° · grazing</span>
+            </div>
+          </div>
+
+          <div class="pol">
+            <span class="field-label" id="polLabel" data-i18n="bench.pol">Polarisation</span>
+            <div class="seg" id="polGroup" role="group" aria-labelledby="polLabel" data-i18n-aria="bench.pol.aria" aria-label="Polarisation of the incident light">
+              <button type="button" data-pol="u" class="is-active" aria-pressed="true" data-i18n="bench.pol.u">Unpol.</button>
+              <button type="button" data-pol="s" aria-pressed="false" data-i18n="bench.pol.s">s ⟂</button>
+              <button type="button" data-pol="p" aria-pressed="false" data-i18n="bench.pol.p">p ∥</button>
+            </div>
+            <p class="pol__desc" id="polDesc"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============================== observation panel -->
+      <div class="panel panel--obs">
+        <div class="obs__head">
+          <span class="kicker" data-i18n="obs.kicker">Observation</span>
+          <span class="live"><i aria-hidden="true"></i><span data-i18n="obs.live">live</span></span>
+        </div>
+
+        <div class="obs__top">
+          <div class="swatch" id="swatch" role="img" aria-label="Reflected colour">
+            <span class="swatch__cap" data-i18n="obs.swatch">Reflected colour</span>
+            <span class="swatch__bottom">
+              <span class="swatch__hex" id="swatchHex">#5C60AB</span>
+              <span class="swatch__rgb" id="swatchRgb">sRGB 92 96 171</span>
+            </span>
+          </div>
+
+          <div class="metrics">
+            <div class="metric metric--R">
+              <div class="metric__top">
+                <span class="metric__label" data-i18n="obs.R">Reflected</span>
+                <span class="metric__value" id="statR">24.8%</span>
+              </div>
+              <div class="metric__bar"><i id="barR" style="width:24.8%"></i></div>
+            </div>
+            <div class="metric metric--T">
+              <div class="metric__top">
+                <span class="metric__label" data-i18n="obs.T">Transmitted</span>
+                <span class="metric__value" id="statT">73.6%</span>
+              </div>
+              <div class="metric__bar"><i id="barT" style="width:73.6%"></i></div>
+            </div>
+            <div class="metric metric--A">
+              <div class="metric__top">
+                <span class="metric__label" data-i18n="obs.A">Absorbed</span>
+                <span class="metric__value" id="statA">1.6%</span>
+              </div>
+              <div class="metric__bar"><i id="barA" style="width:1.6%"></i></div>
+            </div>
+            <p class="gamut" id="gamutNote" hidden></p>
+            <p class="obs__note" data-i18n="obs.mean.note">Mean of 81 wavelength samples, not luminous-weighted. T is the power entering the exit medium; A is absorption inside the layers. R + T + A = 1 at every wavelength.</p>
+          </div>
+        </div>
+
+        <div class="ribbon" id="ribbonBlock" data-empty="false">
+          <div class="ribbon__head">
+            <span class="kicker" data-i18n="obs.ribbon">Thickness → colour</span>
+            <div class="ribbon__controls">
+              <label for="sweepSelect" data-i18n="obs.ribbon.sweep">Sweep</label>
+              <select id="sweepSelect" data-i18n-aria="obs.ribbon.sweep.aria" aria-label="Layer to sweep"></select>
+            </div>
+          </div>
+          <div class="ribbon__track" id="ribbonTrack" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="2000" aria-valuenow="300" aria-label="Thickness ribbon">
+            <canvas id="ribbonCanvas" width="161" height="1" aria-hidden="true"></canvas>
+            <div class="ribbon__marker" id="ribbonMarker" aria-hidden="true"></div>
+          </div>
+          <p class="ribbon__empty" id="ribbonEmpty" data-i18n="obs.ribbon.empty">Add a layer to sweep its thickness.</p>
+          <div class="ribbon__scale" id="ribbonTicks" aria-hidden="true"></div>
+          <div class="ribbon__foot">
+            <p class="ribbon__hint" data-i18n="obs.ribbon.hint">Click or drag the ribbon to set that layer’s thickness.</p>
+            <output class="ribbon__value" id="ribbonValue">300 nm</output>
+          </div>
+        </div>
+
+        <div class="spectrum">
+          <div class="spectrum__head">
+            <span class="kicker" data-i18n="obs.spectrum">Spectrum</span>
+            <ul class="legend">
+              <li><i style="--c:#D6401C" aria-hidden="true"></i><span data-i18n="obs.legend.R">Reflected</span></li>
+              <li><i style="--c:#1D5BBF" aria-hidden="true"></i><span data-i18n="obs.legend.T">Transmitted</span></li>
+              <li><i style="--c:#6845B5" aria-hidden="true"></i><span data-i18n="obs.legend.A">Absorbed</span></li>
+            </ul>
+          </div>
+          <div class="chart" id="chart" role="group" aria-label="Spectrum"></div>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="btn btn--ghost" id="copyLink" data-i18n-aria="act.copy.aria" aria-label="Copy a permalink to this stack">
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="5.5" y="5.5" width="7" height="8" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 3.5h-6a1 1 0 0 0-1 1v7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <span data-i18n="act.copy">Copy link</span>
+          </button>
+          <button type="button" class="btn btn--ghost" id="exportCsv" data-i18n-aria="act.csv.aria" aria-label="Download the spectrum as CSV">
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 2.5v8M4.8 7.6L8 10.8l3.2-3.2M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span data-i18n="act.csv">Export CSV</span>
+          </button>
+          <button type="button" class="btn btn--ghost" id="savePng" data-i18n-aria="act.png.aria" aria-label="Download a 1600 × 1000 PNG share card">
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="2.2" y="3" width="11.6" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="5.6" cy="6.4" r="1.1" fill="currentColor"/><path d="M3 11.2l3-3 2.4 2.3 1.8-1.6 2.8 2.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span data-i18n="act.png">Save PNG</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="specimens">
+      <div class="section__head">
+        <div>
+          <p class="kicker" data-i18n="presets.kicker">03 / Specimens</p>
+          <h2 class="section__title" data-i18n="presets.title">Start from a real specimen</h2>
+        </div>
+        <p class="section__sub" data-i18n="presets.sub">Six stacks with something to teach. Pick one to load it into the bench, then nudge it.</p>
+      </div>
+      <div class="preset-grid" id="presetGrid"></div>
+    </section>
+
+    <section class="section method" id="method">
+      <div class="section__head">
+        <div>
+          <p class="kicker" data-i18n="method.kicker">04 / Method &amp; limits</p>
+          <h2 class="section__title section__title--xl" data-i18n="method.title">Numbers you can trace.</h2>
+        </div>
+      </div>
+      <div class="method__grid">
+        <article class="method__card">
+          <span class="method__num" aria-hidden="true">01</span>
+          <h3 data-i18n="method.1.title">Coherent transfer matrix</h3>
+          <p data-i18n-html="method.1.body">Every layer is a 2×2 characteristic matrix; oblique incidence and absorbing media enter through <code>q = √(N² − n₀² sin²θ₀)</code> with <code>N = n + ik</code>.</p>
+        </article>
+        <article class="method__card">
+          <span class="method__num" aria-hidden="true">02</span>
+          <h3 data-i18n="method.2.title">From spectrum to colour</h3>
+          <p data-i18n-html="method.2.body">Reflected radiance <code>R(λ)·D65(λ)</code> is integrated against the CIE 1931 2° colour-matching functions.</p>
+        </article>
+        <article class="method__card">
+          <span class="method__num" aria-hidden="true">03</span>
+          <h3 data-i18n="method.3.title">What it does not model</h3>
+          <p data-i18n-html="method.3.body">A semi-infinite exit medium; flat, isotropic, non-magnetic layers with coherent multiple reflections.</p>
+        </article>
+      </div>
+      <ul class="prov">
+        <li data-i18n="prov.optics">Optical constants: refractiveindex.info database (CC0-1.0), 16 datasets linearly interpolated to 5 nm.</li>
+        <li>
+          <span data-i18n="prov.cie">Colour matching and D65: CIE.</span>
+          <a href="https://cie.co.at/data-tables" target="_blank" rel="noopener">cie.co.at</a>
+        </li>
+        <li data-i18n="prov.fonts">Typefaces: Bricolage Grotesque, Instrument Sans, IBM Plex Mono (SIL OFL).</li>
+        <li>
+          <a href="https://github.com/liuyi-07/thin-film-studio/blob/main/docs/SOURCES.md" target="_blank" rel="noopener" data-i18n="prov.sources">Dataset table &amp; citations</a>
+          <span aria-hidden="true"> · </span>
+          <a href="https://github.com/liuyi-07/thin-film-studio/blob/main/README.md" target="_blank" rel="noopener" data-i18n="prov.readme">How it works</a>
+        </li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer__brand">
+      <svg viewBox="0 0 36 36" width="26" height="26" aria-hidden="true">
+        <rect width="36" height="36" rx="9" fill="#10130F"/>
+        <path d="M9 12h18M9 18h18M9 24h18" stroke="#F2F1EA" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M9 18h18" stroke="#D9F24B" stroke-width="2.4" stroke-linecap="round"/>
+      </svg>
+      <span>Thin-Film Studio</span>
+      <span class="footer__sep" aria-hidden="true">/</span>
+      <span class="footer__muted" data-i18n="footer.tagline">thin-film optics in the browser</span>
+    </div>
+    <div class="footer__links">
+      <a href="https://github.com/liuyi-07/thin-film-studio/blob/main/LICENSE" target="_blank" rel="noopener" data-i18n="footer.license">MIT licensed · built in the open</a>
+      <a href="https://github.com/liuyi-07/thin-film-studio/blob/main/docs/SOURCES.md" target="_blank" rel="noopener" data-i18n="footer.data">Data sources</a>
+      <a href="https://github.com/liuyi-07/thin-film-studio/issues" target="_blank" rel="noopener" data-i18n="footer.issues">Report an issue</a>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <noscript>
+    <p class="noscript">Thin-Film Studio computes in your browser and needs JavaScript enabled.</p>
+  </noscript>
+</body>
+</html>
