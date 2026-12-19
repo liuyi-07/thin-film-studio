@@ -8,7 +8,7 @@
   "keywords": ["thin-film", "optics", "transfer-matrix", "spectroscopy", "photonic-crystal", "color", "science", "interactive"],
   "scripts": {
     "start": "node scripts/serve.mjs",
-    "test": "node --test tests/",
+    "test": "node --test tests/color.test.js tests/optics.test.js tests/state.test.js tests/tmm.test.js",
     "build:materials": "python scripts/build_materials.py",
     "build:cmf": "python scripts/build_cmf.py",
     "build:reference": "python scripts/make_reference.py"
